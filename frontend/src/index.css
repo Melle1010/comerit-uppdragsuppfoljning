@@ -1,0 +1,310 @@
+:root {
+  --bakgrund: #f5f6f8;
+  --kort: #ffffff;
+  --text: #1d2430;
+  --dampad: #5d6676;
+  --linje: #e1e4ea;
+  --accent: #2456a6;
+  --ok: #2e7d4f;
+  --varning: #b7791f;
+  --slut: #c05621;
+  --over: #c53030;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bakgrund);
+  line-height: 1.45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.sida {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+h1 {
+  font-size: 1.35rem;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.75rem;
+}
+
+h3 {
+  font-size: 0.95rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+nav {
+  display: flex;
+  gap: 0.25rem;
+  background: var(--linje);
+  padding: 0.25rem;
+  border-radius: 8px;
+}
+
+.flik {
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.flik.aktiv {
+  background: var(--kort);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  font-weight: 600;
+}
+
+.kort {
+  background: var(--kort);
+  border: 1px solid var(--linje);
+  border-radius: 10px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.dampad {
+  color: var(--dampad);
+  font-size: 0.9rem;
+}
+
+.tomt {
+  color: var(--dampad);
+  font-style: italic;
+}
+
+.fel {
+  color: var(--over);
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.sammanfattning {
+  background: #fff8e6;
+  border: 1px solid #f3dfa8;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+
+/* Tabeller */
+.tabell {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.tabell th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--dampad);
+  border-bottom: 1px solid var(--linje);
+  padding: 0.5rem;
+}
+
+.tabell td {
+  border-bottom: 1px solid var(--linje);
+  padding: 0.55rem 0.5rem;
+  vertical-align: top;
+}
+
+.tabell.kompakt td {
+  padding: 0.3rem 0.5rem;
+}
+
+.tal {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kund {
+  font-weight: 600;
+}
+
+.period {
+  white-space: nowrap;
+  color: var(--dampad);
+}
+
+.klickbar {
+  cursor: pointer;
+}
+
+.klickbar:hover {
+  background: #f0f4fb;
+}
+
+.vald {
+  background: #e7eefb;
+}
+
+.grupprubrik td {
+  font-weight: 600;
+  background: #f7f8fa;
+}
+
+.indrag {
+  padding-left: 1.5rem !important;
+}
+
+.summa td {
+  font-weight: 600;
+}
+
+.total td {
+  font-weight: 700;
+  border-top: 2px solid var(--text);
+  border-bottom: 0;
+}
+
+.matare-cell {
+  min-width: 260px;
+}
+
+/* Förbrukningsmätare */
+.matare-stapel {
+  position: relative;
+  height: 10px;
+  background: var(--linje);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.matare-fyllnad {
+  height: 100%;
+  border-radius: 5px;
+}
+
+.matare-varningslinje {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 80%;
+  width: 2px;
+  background: rgb(0 0 0 / 0.35);
+}
+
+.matare-text {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+}
+
+/* Statusfärger */
+.etikett {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.matare-fyllnad.status-OK,
+.etikett.status-OK {
+  background: var(--ok);
+}
+
+.matare-fyllnad.status-VARNING,
+.etikett.status-VARNING {
+  background: var(--varning);
+}
+
+.matare-fyllnad.status-FORBRUKAD,
+.etikett.status-FORBRUKAD {
+  background: var(--slut);
+}
+
+.matare-fyllnad.status-OVERSKRIDEN,
+.etikett.status-OVERSKRIDEN {
+  background: var(--over);
+}
+
+/* Formulär */
+.formular label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+  color: var(--dampad);
+  margin-bottom: 0.75rem;
+  flex: 1;
+}
+
+.formular .rad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+input,
+select {
+  font: inherit;
+  color: var(--text);
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #c8cdd6;
+  border-radius: 6px;
+  background: #fff;
+  min-width: 0;
+}
+
+button[type='submit'] {
+  font: inherit;
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+button.lank {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.rubrikrad {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+label.inline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
