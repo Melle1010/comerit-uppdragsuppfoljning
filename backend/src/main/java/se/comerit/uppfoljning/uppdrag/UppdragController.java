@@ -1,6 +1,5 @@
 package se.comerit.uppfoljning.uppdrag;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -14,7 +13,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -30,9 +28,7 @@ public class UppdragController {
             @NotBlank @Size(max = 200) String kund,
             @NotBlank @Size(max = 200) String namn,
             @NotNull LocalDate startdatum,
-            @NotNull LocalDate slutdatum,
-            @NotNull @DecimalMin(value = "0", inclusive = false) BigDecimal avtaladeTimmar,
-            @NotNull @DecimalMin("0") BigDecimal timpris) {
+            @NotNull LocalDate slutdatum) {
     }
 
     public record UppdragDetalj(Uppdrag uppdrag, List<Tidrapport> tidrapporter) {

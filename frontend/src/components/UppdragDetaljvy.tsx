@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, type UppdragDetalj } from '../api'
 import { kronor, timmar } from '../format'
 import { Forbrukningsmatare } from './Forbrukningsmatare'
+import { NyKursFormular } from './NyKursFormular'
 
 interface Props {
   id: number
@@ -37,10 +38,39 @@ export function UppdragDetaljvy({ id, uppdateringar, onAndrad }: Props) {
         {uppdrag.kund}: {uppdrag.namn}
       </h2>
       <p className="dampad">
-        {uppdrag.startdatum} – {uppdrag.slutdatum} · timpris {kronor(uppdrag.timpris)} · ram{' '}
-        {kronor(uppdrag.forbrukning.avtalatBelopp)}, förbrukat {kronor(uppdrag.forbrukning.forbrukatBelopp)}
+        {uppdrag.startdatum} – {uppdrag.slutdatum} · ram {kronor(uppdrag.forbrukning.avtalatBelopp)}, förbrukat{' '}
+        {kronor(uppdrag.forbrukning.forbrukatBelopp)}
       </p>
       <Forbrukningsmatare forbrukning={uppdrag.forbrukning} />
+
+      <h3>Kurser</h3>
+      {uppdrag.kurser.length === 0 ? (
+        <p className="tomt">Inga kurser ännu.</p>
+      ) : (
+        <table className="tabell kompakt">
+          <thead>
+            <tr>
+              <th>Kurs</th>
+              <th className="tal">Timpris</th>
+              <th className="tal">Ram</th>
+              <th>Förbrukat mot avtalat</th>
+            </tr>
+          </thead>
+          <tbody>
+            {uppdrag.kurser.map((k) => (
+              <tr key={k.id}>
+                <td>{k.namn}</td>
+                <td className="tal">{kronor(k.timpris)}</td>
+                <td className="tal">{kronor(k.forbrukning.avtalatBelopp)}</td>
+                <td className="matare-cell">
+                  <Forbrukningsmatare forbrukning={k.forbrukning} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <NyKursFormular uppdragId={uppdrag.id} onSkapad={onAndrad} />
 
       <h3>Registrerade timmar</h3>
       {tidrapporter.length === 0 ? (
@@ -51,6 +81,7 @@ export function UppdragDetaljvy({ id, uppdateringar, onAndrad }: Props) {
             <tr>
               <th>Vecka</th>
               <th>Konsult</th>
+              <th>Kurs</th>
               <th className="tal">Timmar</th>
               <th />
             </tr>
@@ -62,6 +93,7 @@ export function UppdragDetaljvy({ id, uppdateringar, onAndrad }: Props) {
                   {t.ar} v.{t.vecka}
                 </td>
                 <td>{t.konsultNamn}</td>
+                <td>{t.kursNamn}</td>
                 <td className="tal">{timmar(t.timmar)}</td>
                 <td className="tal">
                   <button className="lank" onClick={() => taBort(t.id)}>

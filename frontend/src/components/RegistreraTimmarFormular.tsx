@@ -10,7 +10,7 @@ interface Props {
 
 export function RegistreraTimmarFormular({ uppdrag, konsulter, onRegistrerad }: Props) {
   const nu = isoVecka(new Date())
-  const [uppdragId, setUppdragId] = useState('')
+  const [kursId, setKursId] = useState('')
   const [konsultId, setKonsultId] = useState('')
   const [ar, setAr] = useState(String(nu.ar))
   const [vecka, setVecka] = useState(String(nu.vecka))
@@ -22,7 +22,7 @@ export function RegistreraTimmarFormular({ uppdrag, konsulter, onRegistrerad }: 
     setMeddelande(null)
     try {
       await api.registreraTimmar({
-        uppdragId: Number(uppdragId),
+        kursId: Number(kursId),
         konsultId: Number(konsultId),
         ar: Number(ar),
         vecka: Number(vecka),
@@ -30,7 +30,8 @@ export function RegistreraTimmarFormular({ uppdrag, konsulter, onRegistrerad }: 
       })
       setMeddelande({ text: `Sparat: ${antal} h vecka ${vecka}.`, fel: false })
       setAntal('')
-      onRegistrerad(Number(uppdragId))
+      const uppdragForKurs = uppdrag.find((u) => u.kurser.some((k) => k.id === Number(kursId)))
+      if (uppdragForKurs) onRegistrerad(uppdragForKurs.id)
     } catch (err) {
       setMeddelande({ text: (err as Error).message, fel: true })
     }
@@ -40,17 +41,24 @@ export function RegistreraTimmarFormular({ uppdrag, konsulter, onRegistrerad }: 
     <form className="kort formular" onSubmit={skicka}>
       <h2>Registrera timmar</h2>
       <p className="dampad">
-        En rad per konsult, uppdrag och vecka. Registrerar du samma vecka igen ersätts timmarna.
+        Timmar registreras per kurs. En rad per konsult, kurs och vecka. Registrerar du samma vecka igen ersätts
+        timmarna. En konsult kan ha timmar på flera kurser samma vecka.
       </p>
       <label>
-        Uppdrag
-        <select required value={uppdragId} onChange={(e) => setUppdragId(e.target.value)}>
-          <option value="">Välj uppdrag</option>
-          {uppdrag.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.kund}: {u.namn}
-            </option>
-          ))}
+        Kurs
+        <select required value={kursId} onChange={(e) => setKursId(e.target.value)}>
+          <option value="">Välj kurs</option>
+          {uppdrag
+            .filter((u) => u.kurser.length > 0)
+            .map((u) => (
+              <optgroup key={u.id} label={`${u.kund}: ${u.namn}`}>
+                {u.kurser.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.namn}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
         </select>
       </label>
       <label>

@@ -6,8 +6,6 @@ export function NyttUppdragFormular({ onSkapat }: { onSkapat: () => void }) {
   const [namn, setNamn] = useState('')
   const [startdatum, setStartdatum] = useState('')
   const [slutdatum, setSlutdatum] = useState('')
-  const [avtaladeTimmar, setAvtaladeTimmar] = useState('')
-  const [timpris, setTimpris] = useState('')
   const [fel, setFel] = useState<string | null>(null)
 
   async function skicka(e: FormEvent) {
@@ -19,15 +17,11 @@ export function NyttUppdragFormular({ onSkapat }: { onSkapat: () => void }) {
         namn,
         startdatum,
         slutdatum,
-        avtaladeTimmar: Number(avtaladeTimmar),
-        timpris: Number(timpris),
       })
       setKund('')
       setNamn('')
       setStartdatum('')
       setSlutdatum('')
-      setAvtaladeTimmar('')
-      setTimpris('')
       onSkapat()
     } catch (err) {
       setFel((err as Error).message)
@@ -57,16 +51,7 @@ export function NyttUppdragFormular({ onSkapat }: { onSkapat: () => void }) {
           <input type="date" required value={slutdatum} onChange={(e) => setSlutdatum(e.target.value)} />
         </label>
       </div>
-      <div className="rad">
-        <label>
-          Avtalade timmar
-          <input type="number" required min={0.5} step={0.5} value={avtaladeTimmar} onChange={(e) => setAvtaladeTimmar(e.target.value)} />
-        </label>
-        <label>
-          Timpris (kr, exkl. moms)
-          <input type="number" required min={0} step={1} value={timpris} onChange={(e) => setTimpris(e.target.value)} />
-        </label>
-      </div>
+      <p className="dampad">Ramen läggs per kurs. Öppna uppdraget i listan för att lägga till kurser.</p>
       <button type="submit">Lägg upp uppdrag</button>
       {fel && <p className="fel">{fel}</p>}
     </form>

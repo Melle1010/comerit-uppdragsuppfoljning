@@ -15,19 +15,29 @@ export interface Konsult {
   namn: string
 }
 
+export interface Kurs {
+  id: number
+  uppdragId: number
+  namn: string
+  timpris: number
+  forbrukning: Forbrukning
+}
+
+/** Uppdragets förbrukning är summan av kursernas. Status är den allvarligaste bland kurserna. */
 export interface Uppdrag {
   id: number
   kund: string
   namn: string
   startdatum: string
   slutdatum: string
-  timpris: number
   forbrukning: Forbrukning
+  kurser: Kurs[]
 }
 
 export interface Tidrapport {
   id: number
-  uppdragId: number
+  kursId: number
+  kursNamn: string
   konsultId: number
   konsultNamn: string
   ar: number
@@ -52,12 +62,21 @@ export interface KonsultRad {
   belopp: number
 }
 
+export interface KursUnderlag {
+  kursId: number
+  namn: string
+  timpris: number
+  rader: KonsultRad[]
+  summaTimmar: number
+  summaBelopp: number
+  statusVidManadensSlut: Forbrukningsstatus
+}
+
 export interface UppdragUnderlag {
   uppdragId: number
   kund: string
   namn: string
-  timpris: number
-  rader: KonsultRad[]
+  kurser: KursUnderlag[]
   summaTimmar: number
   summaBelopp: number
   statusVidManadensSlut: Forbrukningsstatus
@@ -76,12 +95,16 @@ export interface NyttUppdrag {
   namn: string
   startdatum: string
   slutdatum: string
+}
+
+export interface NyKurs {
+  namn: string
   avtaladeTimmar: number
   timpris: number
 }
 
 export interface RegistreraTimmar {
-  uppdragId: number
+  kursId: number
   konsultId: number
   ar: number
   vecka: number
@@ -111,6 +134,8 @@ export const api = {
   uppdragDetalj: (id: number) => anropa<UppdragDetalj>(`/api/uppdrag/${id}`),
   skapaUppdrag: (nytt: NyttUppdrag) =>
     anropa<Uppdrag>('/api/uppdrag', { method: 'POST', body: JSON.stringify(nytt) }),
+  skapaKurs: (uppdragId: number, ny: NyKurs) =>
+    anropa<Kurs>(`/api/uppdrag/${uppdragId}/kurser`, { method: 'POST', body: JSON.stringify(ny) }),
   konsulter: () => anropa<Konsult[]>('/api/konsulter'),
   skapaKonsult: (namn: string) =>
     anropa<Konsult>('/api/konsulter', { method: 'POST', body: JSON.stringify({ namn }) }),

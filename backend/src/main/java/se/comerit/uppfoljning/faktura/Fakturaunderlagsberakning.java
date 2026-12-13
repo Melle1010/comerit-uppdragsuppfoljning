@@ -12,17 +12,28 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import se.comerit.uppfoljning.berakning.Forbrukningsberakning;
+import se.comerit.uppfoljning.berakning.Forbrukningsstatus;
 import se.comerit.uppfoljning.berakning.IsoVecka;
+import se.comerit.uppfoljning.faktura.Fakturaunderlag.KonsultRad;
+import se.comerit.uppfoljning.faktura.Fakturaunderlag.KursUnderlag;
+import se.comerit.uppfoljning.faktura.Fakturaunderlag.UppdragUnderlag;
 
 /** Bygger fakturaunderlag ur registrerade timmar. Ren logik utan databas. */
 public final class Fakturaunderlagsberakning {
 
     /** En registrerad tidrapport. */
-    public record TimRad(long uppdragId, long konsultId, String konsultNamn, IsoVecka vecka, BigDecimal timmar) {
+    public record TimRad(long kursId, long konsultId, String konsultNamn, IsoVecka vecka, BigDecimal timmar) {
     }
 
-    /** Uppdragets avtal. */
-    public record Uppdragsavtal(long uppdragId, String kund, String namn, BigDecimal avtaladeTimmar, BigDecimal timpris) {
+    /** Kursens avtal och vilket uppdrag den hör till. */
+    public record Kursavtal(
+            long kursId,
+            long uppdragId,
+            String kund,
+            String uppdragNamn,
+            String kursNamn,
+            BigDecimal avtaladeTimmar,
+            BigDecimal timpris) {
     }
 
     private Fakturaunderlagsberakning() {
@@ -40,57 +51,73 @@ public final class Fakturaunderlagsberakning {
     }
 
     /**
-     * @param manad    månaden som ska faktureras
-     * @param timmar   alla registrerade timmar (även andra månader, behövs för ramens status)
-     * @param avtal    avtal per uppdrags-id
+     * @param manad  månaden som ska faktureras
+     * @param timmar alla registrerade timmar (även andra månader, behövs för ramens status)
+     * @param avtal  avtal per kurs-id
      */
-    public static Fakturaunderlag berakna(YearMonth manad, List<TimRad> timmar, Map<Long, Uppdragsavtal> avtal) {
-        Map<Long, List<TimRad>> manadensTimmar = timmar.stream()
+    public static Fakturaunderlag berakna(YearMonth manad, List<TimRad> timmar, Map<Long, Kursavtal> avtal) {
+        Map<Long, List<TimRad>> manadensTimmarPerKurs = timmar.stream()
                 .filter(t -> t.vecka().faktureringsmanad().equals(manad))
-                .collect(Collectors.groupingBy(TimRad::uppdragId, TreeMap::new, Collectors.toList()));
+                .collect(Collectors.groupingBy(TimRad::kursId, TreeMap::new, Collectors.toList()));
 
-        List<Fakturaunderlag.UppdragUnderlag> uppdrag = new ArrayList<>();
-        for (var entry : manadensTimmar.entrySet()) {
-            Uppdragsavtal a = avtal.get(entry.getKey());
+        Map<Long, List<KursUnderlag>> kurserPerUppdrag = new TreeMap<>();
+        for (var entry : manadensTimmarPerKurs.entrySet()) {
+            Kursavtal a = avtal.get(entry.getKey());
             if (a == null) {
-                throw new IllegalStateException("Avtal saknas för uppdrag " + entry.getKey());
+                throw new IllegalStateException("Avtal saknas för kurs " + entry.getKey());
             }
-            uppdrag.add(uppdragUnderlag(a, entry.getValue(), forbrukatTillOchMed(manad, a.uppdragId(), timmar)));
+            KursUnderlag kurs = kursUnderlag(a, entry.getValue(), forbrukatTillOchMed(manad, a.kursId(), timmar));
+            kurserPerUppdrag.computeIfAbsent(a.uppdragId(), id -> new ArrayList<>()).add(kurs);
         }
-        uppdrag.sort(Comparator.comparing(Fakturaunderlag.UppdragUnderlag::kund)
-                .thenComparing(Fakturaunderlag.UppdragUnderlag::namn));
+
+        List<UppdragUnderlag> uppdrag = kurserPerUppdrag.entrySet().stream()
+                .map(e -> uppdragUnderlag(avtal.get(e.getValue().get(0).kursId()), e.getValue()))
+                .sorted(Comparator.comparing(UppdragUnderlag::kund).thenComparing(UppdragUnderlag::namn))
+                .toList();
 
         return new Fakturaunderlag(
                 manad,
                 veckorIManad(manad),
                 uppdrag,
-                summa(uppdrag.stream().map(Fakturaunderlag.UppdragUnderlag::summaTimmar).toList()),
-                summa(uppdrag.stream().map(Fakturaunderlag.UppdragUnderlag::summaBelopp).toList()));
+                summa(uppdrag.stream().map(UppdragUnderlag::summaTimmar).toList()),
+                summa(uppdrag.stream().map(UppdragUnderlag::summaBelopp).toList()));
     }
 
-    private static Fakturaunderlag.UppdragUnderlag uppdragUnderlag(Uppdragsavtal a, List<TimRad> rader, BigDecimal forbrukatTotalt) {
+    private static UppdragUnderlag uppdragUnderlag(Kursavtal nagonKurs, List<KursUnderlag> kurser) {
+        List<KursUnderlag> sorterade = kurser.stream().sorted(Comparator.comparing(KursUnderlag::namn)).toList();
+        return new UppdragUnderlag(
+                nagonKurs.uppdragId(),
+                nagonKurs.kund(),
+                nagonKurs.uppdragNamn(),
+                sorterade,
+                summa(sorterade.stream().map(KursUnderlag::summaTimmar).toList()),
+                summa(sorterade.stream().map(KursUnderlag::summaBelopp).toList()),
+                sorterade.stream().map(KursUnderlag::statusVidManadensSlut)
+                        .reduce(Forbrukningsstatus.OK, Forbrukningsstatus::varsta));
+    }
+
+    private static KursUnderlag kursUnderlag(Kursavtal a, List<TimRad> rader, BigDecimal forbrukatTotalt) {
         Map<Long, List<TimRad>> perKonsult = rader.stream()
                 .collect(Collectors.groupingBy(TimRad::konsultId, TreeMap::new, Collectors.toList()));
 
-        List<Fakturaunderlag.KonsultRad> konsultRader = perKonsult.values().stream()
+        List<KonsultRad> konsultRader = perKonsult.values().stream()
                 .map(r -> {
                     BigDecimal t = summa(r.stream().map(TimRad::timmar).toList());
-                    return new Fakturaunderlag.KonsultRad(r.get(0).konsultId(), r.get(0).konsultNamn(), t, belopp(t, a.timpris()));
+                    return new KonsultRad(r.get(0).konsultId(), r.get(0).konsultNamn(), t, belopp(t, a.timpris()));
                 })
-                .sorted(Comparator.comparing(Fakturaunderlag.KonsultRad::konsultNamn))
+                .sorted(Comparator.comparing(KonsultRad::konsultNamn))
                 .toList();
 
-        BigDecimal summaTimmar = summa(konsultRader.stream().map(Fakturaunderlag.KonsultRad::timmar).toList());
-        return new Fakturaunderlag.UppdragUnderlag(
-                a.uppdragId(), a.kund(), a.namn(), a.timpris(), konsultRader,
-                summaTimmar,
-                summa(konsultRader.stream().map(Fakturaunderlag.KonsultRad::belopp).toList()),
+        return new KursUnderlag(
+                a.kursId(), a.kursNamn(), a.timpris(), konsultRader,
+                summa(konsultRader.stream().map(KonsultRad::timmar).toList()),
+                summa(konsultRader.stream().map(KonsultRad::belopp).toList()),
                 Forbrukningsberakning.status(a.avtaladeTimmar(), forbrukatTotalt));
     }
 
-    private static BigDecimal forbrukatTillOchMed(YearMonth manad, long uppdragId, List<TimRad> timmar) {
+    private static BigDecimal forbrukatTillOchMed(YearMonth manad, long kursId, List<TimRad> timmar) {
         return summa(timmar.stream()
-                .filter(t -> t.uppdragId() == uppdragId)
+                .filter(t -> t.kursId() == kursId)
                 .filter(t -> !t.vecka().faktureringsmanad().isAfter(manad))
                 .map(TimRad::timmar)
                 .toList());

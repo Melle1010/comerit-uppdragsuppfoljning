@@ -20,23 +20,26 @@ public class TidrapportRepository {
 
     public List<Tidrapport> forUppdrag(long uppdragId) {
         return jdbc.sql("""
-                        SELECT t.id, t.uppdrag_id, t.konsult_id, k.namn AS konsult_namn, t.ar, t.vecka, t.timmar
-                        FROM tidrapport t JOIN konsult k ON k.id = t.konsult_id
-                        WHERE t.uppdrag_id = :uppdragId
-                        ORDER BY t.ar DESC, t.vecka DESC, k.namn""")
+                        SELECT t.id, t.kurs_id, ku.namn AS kurs_namn, t.konsult_id, k.namn AS konsult_namn,
+                               t.ar, t.vecka, t.timmar
+                        FROM tidrapport t
+                        JOIN konsult k ON k.id = t.konsult_id
+                        JOIN kurs ku ON ku.id = t.kurs_id
+                        WHERE ku.uppdrag_id = :uppdragId
+                        ORDER BY t.ar DESC, t.vecka DESC, k.namn, ku.namn""")
                 .param("uppdragId", uppdragId)
                 .query(Tidrapport.class).list();
     }
 
-    /** Sparar timmar för konsult, uppdrag och vecka. Finns det redan en rad ersätts timmarna (antagande A2). */
-    public long registrera(long uppdragId, long konsultId, IsoVecka vecka, BigDecimal timmar) {
+    /** Sparar timmar för konsult, kurs och vecka. Finns det redan en rad ersätts timmarna (antagande A2). */
+    public long registrera(long kursId, long konsultId, IsoVecka vecka, BigDecimal timmar) {
         return jdbc.sql("""
-                        INSERT INTO tidrapport (uppdrag_id, konsult_id, ar, vecka, timmar)
-                        VALUES (:uppdragId, :konsultId, :ar, :vecka, :timmar)
-                        ON CONFLICT (uppdrag_id, konsult_id, ar, vecka)
+                        INSERT INTO tidrapport (kurs_id, konsult_id, ar, vecka, timmar)
+                        VALUES (:kursId, :konsultId, :ar, :vecka, :timmar)
+                        ON CONFLICT (kurs_id, konsult_id, ar, vecka)
                         DO UPDATE SET timmar = EXCLUDED.timmar, registrerad = now()
                         RETURNING id""")
-                .param("uppdragId", uppdragId)
+                .param("kursId", kursId)
                 .param("konsultId", konsultId)
                 .param("ar", vecka.ar())
                 .param("vecka", vecka.vecka())
@@ -50,10 +53,10 @@ public class TidrapportRepository {
 
     public List<TimRad> allaTimRader() {
         return jdbc.sql("""
-                        SELECT t.uppdrag_id, t.konsult_id, k.namn, t.ar, t.vecka, t.timmar
+                        SELECT t.kurs_id, t.konsult_id, k.namn, t.ar, t.vecka, t.timmar
                         FROM tidrapport t JOIN konsult k ON k.id = t.konsult_id""")
                 .query((rs, rad) -> new TimRad(
-                        rs.getLong("uppdrag_id"),
+                        rs.getLong("kurs_id"),
                         rs.getLong("konsult_id"),
                         rs.getString("namn"),
                         new IsoVecka(rs.getInt("ar"), rs.getInt("vecka")),

@@ -154,11 +154,11 @@ nav {
   cursor: pointer;
 }
 
-.klickbar:hover {
+.tabell tr.klickbar:hover {
   background: #f0f4fb;
 }
 
-.vald {
+tr.vald {
   background: #e7eefb;
 }
 
@@ -307,4 +307,46 @@ label.inline {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.9rem;
+}
+
+/* Kurser */
+.uppdragsgrupp {
+  border-top: 2px solid var(--linje);
+}
+
+.uppdragsgrupp.vald {
+  background: #eef3fc;
+}
+
+.uppdragsgrupp.klickbar:hover {
+  background: #f3f6fb;
+}
+
+.uppdragsrad td {
+  border-bottom: 0;
+}
+
+.kursrad td {
+  font-size: 0.88rem;
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+
+.kursrubrik td {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.indrag2 {
+  padding-left: 2.75rem !important;
+}
+
+.delsumma td {
+  font-style: italic;
+}
+
+.formular.inbaddad {
+  border-top: 1px dashed var(--linje);
+  margin-top: 0.75rem;
+  padding-top: 0.25rem;
 }

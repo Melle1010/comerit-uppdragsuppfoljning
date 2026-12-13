@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -97,5 +98,42 @@ class ForbrukningsberakningTest {
     void varstaStatusVinner() {
         assertThat(Forbrukningsstatus.OK.varsta(Forbrukningsstatus.VARNING)).isEqualTo(Forbrukningsstatus.VARNING);
         assertThat(Forbrukningsstatus.OVERSKRIDEN.varsta(Forbrukningsstatus.OK)).isEqualTo(Forbrukningsstatus.OVERSKRIDEN);
+    }
+
+    @Test
+    void uppdragSummerarKursernasTimmarOchBelopp() {
+        Forbrukning webb = Forbrukningsberakning.berakna(bd("60"), bd("36"), bd("1000"));
+        Forbrukning natverk = Forbrukningsberakning.berakna(bd("30"), bd("20"), bd("1050"));
+
+        Forbrukning uppdrag = Forbrukningsberakning.summera(List.of(webb, natverk));
+
+        assertThat(uppdrag.avtaladeTimmar()).isEqualByComparingTo("90");
+        assertThat(uppdrag.forbrukadeTimmar()).isEqualByComparingTo("56");
+        assertThat(uppdrag.kvarTimmar()).isEqualByComparingTo("34");
+        // Beloppen summeras per kurs eftersom kurserna kan ha olika timpris.
+        assertThat(uppdrag.avtalatBelopp()).isEqualByComparingTo("91500");
+        assertThat(uppdrag.forbrukatBelopp()).isEqualByComparingTo("57000");
+        assertThat(uppdrag.procent()).isEqualByComparingTo("62.2");
+        assertThat(uppdrag.status()).isEqualTo(Forbrukningsstatus.OK);
+    }
+
+    @Test
+    @DisplayName("En överskriden kurs döljs inte av att andra kurser i uppdraget har timmar kvar")
+    void uppdragFarSamstaKursensStatus() {
+        Forbrukning stor = Forbrukningsberakning.berakna(bd("200"), bd("20"), bd("1000"));
+        Forbrukning liten = Forbrukningsberakning.berakna(bd("10"), bd("12"), bd("1000"));
+
+        Forbrukning uppdrag = Forbrukningsberakning.summera(List.of(stor, liten));
+
+        // Totalt bara 15 % förbrukat, men en kurs är över ramen.
+        assertThat(uppdrag.procent()).isEqualByComparingTo("15.2");
+        assertThat(uppdrag.status()).isEqualTo(Forbrukningsstatus.OVERSKRIDEN);
+    }
+
+    @Test
+    void uppdragUtanKurserArTomtOchOk() {
+        Forbrukning uppdrag = Forbrukningsberakning.summera(List.of());
+        assertThat(uppdrag.avtaladeTimmar()).isEqualByComparingTo("0");
+        assertThat(uppdrag.status()).isEqualTo(Forbrukningsstatus.OK);
     }
 }

@@ -1,66 +1,68 @@
 package se.comerit.uppfoljning.uppdrag;
 
-import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import se.comerit.uppfoljning.berakning.Forbrukningsberakning;
+import se.comerit.uppfoljning.kurs.Kurs;
+import se.comerit.uppfoljning.kurs.KursRepository;
 
 @Repository
 public class UppdragRepository {
 
-    private static final String UPPDRAG_MED_FORBRUKNING = """
-            SELECT u.id, u.kund, u.namn, u.startdatum, u.slutdatum, u.avtalade_timmar, u.timpris,
-                   COALESCE(SUM(t.timmar), 0) AS forbrukade_timmar
-            FROM uppdrag u
-            LEFT JOIN tidrapport t ON t.uppdrag_id = u.id
-            """;
+    private record Rad(long id, String kund, String namn, LocalDate startdatum, LocalDate slutdatum) {
+    }
 
     private final JdbcClient jdbc;
+    private final KursRepository kurser;
 
-    public UppdragRepository(JdbcClient jdbc) {
+    public UppdragRepository(JdbcClient jdbc, KursRepository kurser) {
         this.jdbc = jdbc;
+        this.kurser = kurser;
     }
 
     public List<Uppdrag> lista() {
-        return jdbc.sql(UPPDRAG_MED_FORBRUKNING + " GROUP BY u.id ORDER BY u.kund, u.namn")
-                .query(UppdragRepository::mappa).list();
+        Map<Long, List<Kurs>> kurserPerUppdrag = kurser.alla().stream()
+                .collect(Collectors.groupingBy(Kurs::uppdragId));
+        return jdbc.sql("SELECT id, kund, namn, startdatum, slutdatum FROM uppdrag ORDER BY kund, namn")
+                .query(Rad.class).stream()
+                .map(r -> bygg(r, kurserPerUppdrag.getOrDefault(r.id(), List.of())))
+                .toList();
     }
 
     public Optional<Uppdrag> hamta(long id) {
-        return jdbc.sql(UPPDRAG_MED_FORBRUKNING + " WHERE u.id = :id GROUP BY u.id")
+        return jdbc.sql("SELECT id, kund, namn, startdatum, slutdatum FROM uppdrag WHERE id = :id")
                 .param("id", id)
-                .query(UppdragRepository::mappa).optional();
+                .query(Rad.class).optional()
+                .map(r -> bygg(r, kurser.forUppdrag(id)));
+    }
+
+    public boolean finns(long id) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM uppdrag WHERE id = :id)").param("id", id)
+                .query(Boolean.class).single();
     }
 
     public long skapa(UppdragController.NyttUppdrag nytt) {
         return jdbc.sql("""
-                        INSERT INTO uppdrag (kund, namn, startdatum, slutdatum, avtalade_timmar, timpris)
-                        VALUES (:kund, :namn, :startdatum, :slutdatum, :avtaladeTimmar, :timpris)
+                        INSERT INTO uppdrag (kund, namn, startdatum, slutdatum)
+                        VALUES (:kund, :namn, :startdatum, :slutdatum)
                         RETURNING id""")
                 .param("kund", nytt.kund().strip())
                 .param("namn", nytt.namn().strip())
                 .param("startdatum", nytt.startdatum())
                 .param("slutdatum", nytt.slutdatum())
-                .param("avtaladeTimmar", nytt.avtaladeTimmar())
-                .param("timpris", nytt.timpris())
                 .query(Long.class).single();
     }
 
-    private static Uppdrag mappa(ResultSet rs, int rad) throws SQLException {
-        BigDecimal timpris = rs.getBigDecimal("timpris");
-        return new Uppdrag(
-                rs.getLong("id"),
-                rs.getString("kund"),
-                rs.getString("namn"),
-                rs.getObject("startdatum", java.time.LocalDate.class),
-                rs.getObject("slutdatum", java.time.LocalDate.class),
-                timpris,
-                Forbrukningsberakning.berakna(rs.getBigDecimal("avtalade_timmar"), rs.getBigDecimal("forbrukade_timmar"), timpris));
+    private static Uppdrag bygg(Rad r, List<Kurs> kurser) {
+        return new Uppdrag(r.id(), r.kund(), r.namn(), r.startdatum(), r.slutdatum(),
+                Forbrukningsberakning.summera(kurser.stream().map(Kurs::forbrukning).toList()),
+                kurser);
     }
 }

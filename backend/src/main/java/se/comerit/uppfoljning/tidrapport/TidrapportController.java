@@ -24,7 +24,7 @@ import se.comerit.uppfoljning.berakning.IsoVecka;
 public class TidrapportController {
 
     public record RegistreraTimmar(
-            @NotNull Long uppdragId,
+            @NotNull Long kursId,
             @NotNull Long konsultId,
             @NotNull Integer ar,
             @NotNull Integer vecka,
@@ -45,9 +45,9 @@ public class TidrapportController {
     @PostMapping
     public Registrerad registrera(@Valid @RequestBody RegistreraTimmar r) {
         IsoVecka vecka = new IsoVecka(r.ar(), r.vecka());
-        kravFinns("uppdrag", r.uppdragId());
+        kravFinns("kurs", r.kursId());
         kravFinns("konsult", r.konsultId());
-        return new Registrerad(tidrapporter.registrera(r.uppdragId(), r.konsultId(), vecka, r.timmar()));
+        return new Registrerad(tidrapporter.registrera(r.kursId(), r.konsultId(), vecka, r.timmar()));
     }
 
     @DeleteMapping("/{id}")

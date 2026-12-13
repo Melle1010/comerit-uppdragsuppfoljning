@@ -2,6 +2,7 @@ package se.comerit.uppfoljning.berakning;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 
 /**
  * Räknar förbrukat mot avtalat. Ren logik utan databas, så att den går att testa direkt.
@@ -37,6 +38,27 @@ public final class Forbrukningsberakning {
     }
 
     /**
+     * Summerar kursernas förbrukning till ett uppdrag. Timmar och belopp summeras. Statusen är den
+     * allvarligaste bland kurserna, så att en överskriden kurs inte döljs av att andra kurser har
+     * timmar kvar (antagande A10 i docs/antaganden.md). Ett uppdrag utan kurser har status OK.
+     */
+    public static Forbrukning summera(List<Forbrukning> kurser) {
+        BigDecimal avtalade = summa(kurser.stream().map(Forbrukning::avtaladeTimmar).toList());
+        BigDecimal forbrukade = summa(kurser.stream().map(Forbrukning::forbrukadeTimmar).toList());
+        Forbrukningsstatus status = kurser.stream()
+                .map(Forbrukning::status)
+                .reduce(Forbrukningsstatus.OK, Forbrukningsstatus::varsta);
+        return new Forbrukning(
+                avtalade,
+                forbrukade,
+                avtalade.subtract(forbrukade),
+                summa(kurser.stream().map(Forbrukning::avtalatBelopp).toList()).setScale(2, RoundingMode.HALF_UP),
+                summa(kurser.stream().map(Forbrukning::forbrukatBelopp).toList()).setScale(2, RoundingMode.HALF_UP),
+                procent(avtalade, forbrukade),
+                status);
+    }
+
+    /**
      * Status räknas på exakta värden, inte på avrundad procent, så att t.ex. 99,96 % blir VARNING och inte FORBRUKAD.
      */
     public static Forbrukningsstatus status(BigDecimal avtaladeTimmar, BigDecimal forbrukadeTimmar) {
@@ -64,6 +86,10 @@ public final class Forbrukningsberakning {
 
     private static BigDecimal kronor(BigDecimal belopp) {
         return belopp.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal summa(List<BigDecimal> tal) {
+        return tal.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private static void kravIckeNegativ(BigDecimal varde, String namn) {

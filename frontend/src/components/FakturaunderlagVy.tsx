@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { api, type Fakturaunderlag } from '../api'
 import { aktuellManad, kronor, timmar } from '../format'
 import { Statusetikett } from './Statusetikett'
@@ -36,7 +36,7 @@ export function FakturaunderlagVy() {
             <table className="tabell">
               <thead>
                 <tr>
-                  <th>Uppdrag / konsult</th>
+                  <th>Uppdrag / kurs / konsult</th>
                   <th className="tal">Timmar</th>
                   <th className="tal">Timpris</th>
                   <th className="tal">Belopp</th>
@@ -49,16 +49,31 @@ export function FakturaunderlagVy() {
                       {u.kund}: {u.namn} <Statusetikett status={u.statusVidManadensSlut} />
                     </td>
                   </tr>
-                  {u.rader.map((r) => (
-                    <tr key={r.konsultId}>
-                      <td className="indrag">{r.konsultNamn}</td>
-                      <td className="tal">{timmar(r.timmar)}</td>
-                      <td className="tal">{kronor(u.timpris)}</td>
-                      <td className="tal">{kronor(r.belopp)}</td>
-                    </tr>
+                  {u.kurser.map((k) => (
+                    <Fragment key={k.kursId}>
+                      <tr className="kursrubrik">
+                        <td colSpan={4} className="indrag">
+                          {k.namn} <Statusetikett status={k.statusVidManadensSlut} />
+                        </td>
+                      </tr>
+                      {k.rader.map((r) => (
+                        <tr key={r.konsultId}>
+                          <td className="indrag2">{r.konsultNamn}</td>
+                          <td className="tal">{timmar(r.timmar)}</td>
+                          <td className="tal">{kronor(k.timpris)}</td>
+                          <td className="tal">{kronor(r.belopp)}</td>
+                        </tr>
+                      ))}
+                      <tr className="delsumma">
+                        <td className="indrag">Summa kurs: {k.namn}</td>
+                        <td className="tal">{timmar(k.summaTimmar)}</td>
+                        <td />
+                        <td className="tal">{kronor(k.summaBelopp)}</td>
+                      </tr>
+                    </Fragment>
                   ))}
                   <tr className="summa">
-                    <td>Summa {u.namn}</td>
+                    <td>Summa uppdrag: {u.namn}</td>
                     <td className="tal">{timmar(u.summaTimmar)}</td>
                     <td />
                     <td className="tal">{kronor(u.summaBelopp)}</td>
@@ -76,8 +91,8 @@ export function FakturaunderlagVy() {
             </table>
           )}
           <p className="dampad">
-            Belopp exklusive moms. Alla registrerade timmar tas med, även timmar över ramen. Status visar ramen vid
-            månadens slut.
+            Belopp exklusive moms. Alla registrerade timmar tas med, även timmar över ramen. Status visar kursens ram vid
+            månadens slut. Uppdraget får den allvarligaste statusen bland kurserna.
           </p>
         </>
       )}
