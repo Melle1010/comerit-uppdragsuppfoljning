@@ -6,18 +6,28 @@ Planen finns orörd i [planering.md](planering.md). Det här dokumentet jämför
 
 Koden skrevs med AI-assistans (Claude) den 13 december. Estimatet i planeringen gällde arbete
 utan AI. Tiden nedan är därför inte jämförbar timme för timme. Det som går att jämföra är
-**omfattningen**: hur mycket av koden kravändringen rörde. Kolumnen "Egen tid" fylls i av mig med
-den tid jag själv lade på att granska, förstå, testa och justera.
+**omfattningen**: hur mycket av koden kravändringen rörde (se nästa avsnitt).
 
-| # | Uppgift | Estimat (h) | AI-tid (min) | Egen tid (h) |
-|---|---|---|---|---|
-| 1 | Repo, planering, projektstruktur | 1 | 10 | |
-| 2–4 | Backend v1 med beräkning, fakturaunderlag och tester | 7 | 10 | |
-| 5–6 | Frontend v1 och docker compose | 5,5 | 10 | |
-| 7 | Dokumentation | 1,5 | 10 | |
-| | **Version 1** | **15** | | |
-| 8–12 | Kravändringen: kurser, migrering, test, API, frontend, dokumentation | 8,5 | 15 | |
-| | **Totalt** | **23,5** | | |
+| # | Uppgift | Estimat (h) | AI-tid (min) |
+|---|---|---|---|
+| 1 | Repo, planering, projektstruktur | 1 | 10 |
+| 2–4 | Backend v1 med beräkning, fakturaunderlag och tester | 7 | 10 |
+| 5–6 | Frontend v1 och docker compose | 5,5 | 10 |
+| 7 | Dokumentation | 1,5 | 10 |
+| | **Version 1** | **15** | |
+| 8–12 | Kravändringen: kurser, migrering, test, API, frontend, dokumentation | 8,5 | 15 |
+| | **Totalt** | **23,5** | |
+
+### Min egen tid loggades inte
+
+Jag förde ingen löpande tidslogg över min egen tid (granskning av koden, test i webbläsaren,
+skriftlig redogörelse och demo). Därför redovisas den inte här, i stället för att uppskattas i
+efterhand.
+
+Det är en brist i uppföljningen. Med en logg från start hade jag kunnat jämföra estimatet med
+verklig tid per uppgift och se var estimatet slog fel. Nästa gång skulle jag föra en enkel logg
+per arbetspass (datum, uppgift, tid) från första dagen, särskilt när AI gör att tiden fördelas
+annorlunda än i estimatet: mindre tid på att skriva kod, mer på att granska och förstå den.
 
 ## Vad kravändringen kostade i kod
 
